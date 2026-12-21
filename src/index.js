@@ -148,7 +148,7 @@ async function onCreate(interaction) {
   }
   log(`[${owner}] room ${room.roomId} open (${players}p, expansion ${expansion ? "on" : "off"})`);
 
-  const link = `${GAME_URL}${GAME_URL.includes("?") ? "&" : "?"}join=${room.roomId}`;
+  const link = `${GAME_URL}`;
   const embed = new EmbedBuilder()
     .setColor(0xf2c94c)
     .setTitle(T.title)
