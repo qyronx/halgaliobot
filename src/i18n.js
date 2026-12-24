@@ -8,7 +8,7 @@ const ko = {
   title: "🔔 HalGal 친선방이 열렸어요",
   desc: (owner) =>
     `**${owner}** 님이 들어오면 방장을 넘기고 봇은 나가요.\n` +
-    `디스코드 로그인하거나 닉네임을 \`${owner}\` 로 정해서 들어오세요.`,
+    `꼭 **디스코드 로그인**으로 들어오세요. 닉네임만 \`${owner}\` 로 바꿔서는 방장을 받을 수 없어요.`,
   room: "방 제목",
   players: "인원",
   expansion: "확장 모드",
@@ -34,7 +34,7 @@ const en = {
   title: "🔔 A HalGal friend room is open",
   desc: (owner) =>
     `When **${owner}** joins, the bot hands them the host role and leaves.\n` +
-    `Log in with Discord or use the nickname \`${owner}\`.`,
+    `Join with **Discord login** - just typing the nickname \`${owner}\` won't get you host.`,
   room: "Room",
   players: "Players",
   expansion: "Expansion",

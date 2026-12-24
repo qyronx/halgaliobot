@@ -2,9 +2,11 @@
 //
 // The bot joins as a normal player, opens a private friend room (so it is the
 // host), fetches the room's QR, then waits. As soon as a player whose
-// nickname matches the command user's Discord username sits down, the bot
-// hands them the host role and leaves. Protocol: see the HalGal server's
-// hub.go / messages.go (JSON text frames, {type, ...}).
+// nickname matches the command user's Discord username sits down AND who is
+// logged in with Discord (the server's "verified" flag on the player, the
+// check badge), the bot hands them the host role and leaves. A guest who
+// merely typed the same nickname never gets host. Protocol: see the HalGal
+// server's hub.go / messages.go (JSON text frames, {type, ...}).
 
 import { EventEmitter } from "node:events";
 import WebSocket from "ws";
@@ -16,6 +18,10 @@ const HANDOFF_WAIT_MS = 3_000;
 
 export const sameName = (a, b) =>
   String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+// The server sets verified only when the player's name IS their Discord
+// username from a signed Discord login, so name + verified = the real account.
+export const isOwner = (p, ownerName) => !!p && p.verified === true && sameName(p.nickname, ownerName);
 
 // Events:
 //   "handoff" (owner)     - owner arrived, got host, bot left the room
@@ -39,6 +45,7 @@ export class RoomSession extends EventEmitter {
     this.handingOff = false;
     this.lastHeard = Date.now();
     this.timers = [];
+    this.warned = new Set(); // same-name players already told to log in with Discord
   }
 
   // Resolves with { roomId, qrPng } once the room exists and its QR arrived.
@@ -157,10 +164,22 @@ export class RoomSession extends EventEmitter {
     if (!this.readyAt || this.handingOff || this.finished) return;
 
     const players = Array.isArray(msg.players) ? msg.players : [];
-    const owner = players.find((p) => p.id !== this.myId && sameName(p.nickname, this.ownerName));
+    const owner = players.find((p) => p.id !== this.myId && isOwner(p, this.ownerName));
     if (owner) {
       this._handOff(owner);
       return;
+    }
+    // Right name but not logged in with Discord: could be the owner who
+    // forgot to log in, or someone borrowing their name. No host either way;
+    // say why once per player.
+    for (const p of players) {
+      if (p.id === this.myId || p.verified === true || !sameName(p.nickname, this.ownerName)) continue;
+      if (this.warned.has(p.id)) continue;
+      this.warned.add(p.id);
+      this.log(`unverified ${p.nickname} joined, not handing off`);
+      if (msg.state === "waiting") {
+        this._send("chat", { text: `${this.ownerName}님, 방장을 받으려면 디스코드로 로그인해서 들어와 주세요.` });
+      }
     }
     // The bot holds a seat until the owner arrives; if the room fills up
     // without them, the newest guest is moved out so the owner can still
